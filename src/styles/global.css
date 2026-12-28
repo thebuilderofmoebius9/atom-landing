@@ -98,7 +98,27 @@ a:hover>h3,a:hover h2,a:hover div>h3{text-decoration:underline;text-decoration-c
 .button:hover{background:#ffa262}
 .button.secondary{background:var(--tint);color:var(--ink)}
 .month{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:0 2rem;padding:2.5rem 0;border-top:1px solid var(--line)}
-.month h2{font-size:1.375rem;position:sticky;top:1rem;align-self:start}
+.month h2{font-size:1.375rem;margin:0}
+.month summary{cursor:pointer;align-self:start;position:sticky;top:1rem}
+.month summary h2{display:inline-block;vertical-align:top}
+.month:not([open]){padding:1.25rem 0}
+.finder{margin:0 0 2rem}
+.finder label{display:block;font-weight:600;margin-bottom:.4rem}
+.finder input{width:100%;max-width:34rem;font:inherit;color:inherit;background:var(--tint);border:1px solid var(--line);border-radius:10px;padding:.65rem 1rem}
+.topics{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+.topics button,.topic{background:none;border:1px solid var(--line);border-radius:10px;padding:.45rem .85rem;min-height:44px;line-height:1.6}
+.topics button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 -3px var(--pumpkin);font-weight:600}
+.topics small{color:var(--soft);font-weight:400}
+.finder [role=status]{margin:.75rem 0 0;color:var(--soft)}
+.post-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin:0 0 1.5rem}
+.topic{display:inline-flex;align-items:center;color:inherit;text-decoration:none;font-size:.9375rem}
+.raw{font-size:.9375rem}
+.toc{border-block:1px solid var(--line);padding:.75rem 0;margin-bottom:1rem}
+.toc summary{cursor:pointer;font-weight:600;min-height:32px}
+.toc li{padding:.2rem 0;line-height:1.6}
+.toc .d3{padding-left:1.25rem}
+.toc a{color:inherit}
+.prose :is(h2,h3){scroll-margin-top:1rem}
 .month h2 small{display:block;font:400 .9375rem var(--body);color:var(--soft)}
 .month li a{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:1rem;padding:0 0 1.6rem;color:inherit;text-decoration:none}
 .month p{color:var(--soft);margin:.2rem 0 0;font-size:1rem;max-width:46em}
@@ -162,7 +182,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
   .atom-note{margin-top:1.25rem}
   .latest,.made{grid-template-columns:minmax(0,1fr)}
   .month{grid-template-columns:minmax(0,1fr);gap:1.25rem}
-  .month h2{position:static}
+  .month summary{position:static}
 }
 @media(max-width:40rem){
   .brand span,.topbar nav a:nth-child(n+5){display:none}

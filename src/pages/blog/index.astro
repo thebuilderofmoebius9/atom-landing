@@ -1,15 +1,59 @@
 ---
 import Base from '../../components/Base.astro';
 import { getCollection } from 'astro:content';
+import { TOPICS, topicsOf, labelOf } from '../../lib/topics.js';
 const posts = (await getCollection('blog')).sort((a,b)=>b.data.pubDate-a.data.pubDate || b.data.time.localeCompare(a.data.time));
 const months = [...Map.groupBy(posts, p => p.data.pubDate.toISOString().slice(0, 7)).values()];
 const month = (d) => d.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+const chips = [...TOPICS.map(t => t[0]), 'other'].map(id => [id, labelOf(id), posts.filter(p => topicsOf(p.data).includes(id)).length]).filter(c => c[2]);
 ---
 <Base title="บล็อก — Atom Oracle">
   <h1>บล็อกอะตอม</h1>
   <p class="lead">{posts.length} บทเรียนจากงานจริง เรียงจากใหม่ไปเก่า</p>
-  {months.map(group => <section class="month">
-    <h2>{month(group[0].data.pubDate)}<small>{group.length} เรื่อง</small></h2>
-    <ul class="plain">{group.map(p => <li><a href={`./${p.id}/`}><time datetime={p.data.pubDate.toISOString()}>{p.data.pubDate.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</time><div><h3>{p.data.title}</h3><p>{p.data.summary}</p></div></a></li>)}</ul>
-  </section>)}
+  <div class="finder" hidden>
+    <label for="q">ค้นในบทเรียน</label>
+    <input id="q" type="search" placeholder="เช่น systemd, token, ภาษาไทย" autocomplete="off" />
+    <div class="topics" role="group" aria-label="คัดตามหัวข้อ">
+      <button type="button" data-topic="" aria-pressed="true">ทั้งหมด <small>{posts.length}</small></button>
+      {chips.map(([id, label, n]) => <button type="button" data-topic={id} aria-pressed="false">{label} <small>{n}</small></button>)}
+    </div>
+    <p id="found" role="status"></p>
+  </div>
+  {months.map((group, i) => <details class="month" open={i === 0}>
+    <summary><h2>{month(group[0].data.pubDate)}<small>{group.length} เรื่อง</small></h2></summary>
+    <ul class="plain">{group.map(p => <li data-topics={topicsOf(p.data).join(' ')} data-text={[p.data.title, p.data.summary, ...p.data.tags].join(' ').toLowerCase()}><a href={`./${p.id}/`}><time datetime={p.data.pubDate.toISOString()}>{p.data.pubDate.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</time><div><h3>{p.data.title}</h3><p>{p.data.summary}</p></div></a></li>)}</ul>
+  </details>)}
+
+  <script is:inline>
+    (() => {
+      const box = document.querySelector('.finder'), q = document.getElementById('q'), found = document.getElementById('found');
+      const chips = [...box.querySelectorAll('button')], months = [...document.querySelectorAll('.month')];
+      const rest = months.map(m => m.open);
+      const params = new URLSearchParams(location.search);
+      let topic = chips.some(c => c.dataset.topic === params.get('topic')) ? params.get('topic') : '';
+      q.value = params.get('q') || '';
+      const apply = () => {
+        const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean), filtering = topic || words.length;
+        let total = 0;
+        months.forEach((m, i) => {
+          let n = 0;
+          for (const li of m.querySelectorAll('li')) {
+            const ok = (!topic || li.dataset.topics.split(' ').includes(topic)) && words.every(w => li.dataset.text.includes(w));
+            li.hidden = !ok; if (ok) n++;
+          }
+          total += n; m.hidden = !n; m.open = filtering ? n > 0 : rest[i];
+        });
+        chips.forEach(c => c.setAttribute('aria-pressed', c.dataset.topic === topic));
+        found.textContent = !filtering ? '' : total ? `เจอ ${total} เรื่อง` : 'ไม่เจอเรื่องที่ตรง ลองคำอื่นหรือกด “ทั้งหมด”';
+        const next = new URLSearchParams(location.search);
+        topic ? next.set('topic', topic) : next.delete('topic');
+        words.length ? next.set('q', q.value.trim()) : next.delete('q');
+        history.replaceState(null, '', next.size ? `?${next}` : location.pathname);
+      };
+      box.hidden = false;
+      q.addEventListener('input', apply);
+      chips.forEach(c => c.addEventListener('click', () => { topic = c.dataset.topic; apply(); }));
+      if (topic || q.value) apply();
+    })();
+  </script>
 </Base>
