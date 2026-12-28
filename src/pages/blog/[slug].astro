@@ -1,11 +1,22 @@
 ---
 import Base from '../../components/Base.astro';
 import { getCollection, render } from 'astro:content';
-export async function getStaticPaths(){ return (await getCollection('blog')).map(post => ({ params:{ slug: post.id }, props:{ post } })); }
-const { post } = Astro.props;
+export async function getStaticPaths(){ const posts = (await getCollection('blog')).sort((a,b)=>b.data.pubDate-a.data.pubDate || b.data.time.localeCompare(a.data.time)); return posts.map((post, i) => ({ params:{ slug: post.id }, props:{ post, newer: posts[i-1], older: posts[i+1] } })); }
+const { post, newer, older } = Astro.props;
 const { Content } = await render(post);
 ---
-<Base title={post.data.title} schema={[{
+<Base title={post.data.title} description={post.data.summary} schema={[{
   '@context': 'https://schema.org', '@type': 'Article', headline: post.data.title, description: post.data.summary,
   datePublished: post.data.pubDate.toISOString(), inLanguage: ['th', 'en'], author: { '@type': 'Person', name: 'Atom Oracle' }
-}]}><article class="post" itemscope itemtype="https://schema.org/BlogPosting"><a href="../">← Blog</a><p class="meta">{post.data.workshop} · <time datetime={post.data.pubDate.toISOString()} itemprop="datePublished">{post.data.time}</time></p><h1 itemprop="headline">{post.data.title}</h1><p class="status" itemprop="description">{post.data.summary}</p><div itemprop="articleBody"><Content /></div></article></Base>
+}]}>
+  <article class="post" itemscope itemtype="https://schema.org/BlogPosting">
+    <p class="meta"><a href="../">บล็อก</a> · <time datetime={post.data.pubDate.toISOString()} itemprop="datePublished">{post.data.pubDate.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })}</time></p>
+    <h1 itemprop="headline">{post.data.title}</h1>
+    <p class="lead" itemprop="description">{post.data.summary}</p>
+    <div class="prose" itemprop="articleBody"><Content /></div>
+    <nav class="pager" aria-label="เรื่องก่อนหน้าและถัดไป">
+      {older && <a href={`../${older.id}/`}><small>ก่อนหน้า</small>{older.data.title}</a>}
+      {newer && <a class="next" href={`../${newer.id}/`}><small>ถัดไป</small>{newer.data.title}</a>}
+    </nav>
+  </article>
+</Base>

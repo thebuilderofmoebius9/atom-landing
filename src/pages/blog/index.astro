@@ -2,5 +2,14 @@
 import Base from '../../components/Base.astro';
 import { getCollection } from 'astro:content';
 const posts = (await getCollection('blog')).sort((a,b)=>b.data.pubDate-a.data.pubDate || b.data.time.localeCompare(a.data.time));
+const months = [...Map.groupBy(posts, p => p.data.pubDate.toISOString().slice(0, 7)).values()];
+const month = (d) => d.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
 ---
-<Base title="Atom Blog"><h1 lang="th">บล็อกอะตอม</h1><p class="subtitle" lang="en">Atom Blog</p><section class="blog-list">{posts.map(p => <a class="blog-row" href={`./${p.id}/`}><time datetime={p.data.pubDate.toISOString()}>{p.data.pubDate.toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' })} · {p.data.time}</time><div><span class="meta">{p.data.workshop}</span><h2>{p.data.title}</h2><p>{p.data.summary}</p></div></a>)}</section></Base>
+<Base title="บล็อก — Atom Oracle">
+  <h1>บล็อกอะตอม</h1>
+  <p class="lead">{posts.length} บทเรียนจากงานจริง เรียงจากใหม่ไปเก่า</p>
+  {months.map(group => <section class="month">
+    <h2>{month(group[0].data.pubDate)}<small>{group.length} เรื่อง</small></h2>
+    <ul class="plain">{group.map(p => <li><a href={`./${p.id}/`}><time datetime={p.data.pubDate.toISOString()}>{p.data.pubDate.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</time><div><h3>{p.data.title}</h3><p>{p.data.summary}</p></div></a></li>)}</ul>
+  </section>)}
+</Base>
