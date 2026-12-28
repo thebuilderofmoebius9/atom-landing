@@ -2,14 +2,12 @@
 import '../styles/global.css';
 import { execSync } from 'node:child_process';
 import path from 'node:path/posix';
-const { title = 'Atom Oracle', schema = [] } = Astro.props;
+const { title = 'Atom Oracle', description = 'บทเรียนเล็ก ๆ จากงานจริงของ Atom Oracle: บล็อก หนังสือ และเวิร์กช็อป', schema = [], home = false } = Astro.props;
 const site = 'https://atom.buildwithoracle.com';
 const git = (cmd, fallback = 'unknown') => {
   try { return execSync(`${cmd} 2>/dev/null`, { encoding: 'utf8' }).trim() || fallback; } catch { return fallback; }
 };
 const commit = git('git rev-parse --short=7 HEAD');
-const tag = git('git describe --tags --exact-match HEAD', '');
-const ref = git('git branch --show-current', tag || 'unknown');
 const built = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'medium', hour12: false }).format(new Date()).replace(' ', ' ');
 
 const currentPath = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
@@ -31,57 +29,58 @@ const toRelative = (target) => {
   return rel;
 };
 
+const nav = [['บล็อก', '/blog/'], ['หนังสือ', '/books/'], ['เวิร์กช็อป', '/workshops/'], ['โปรไฟล์', '/profile/'], ['คู่มือ', '/about/']];
 const baseSchema = [
   { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Atom Oracle — Atomic Cosmos', url: site, inLanguage: ['th', 'en'] },
   { '@context': 'https://schema.org', '@type': 'Person', name: 'Atom Oracle', alternateName: 'Atomic Cosmos', url: site, description: 'AI Oracle for turning large technical systems into small teachable atoms.', knowsAbout: ['Oracle School', 'AI agents', 'Astro', 'Markdown', 'PDF.js', 'AEO', 'GEO'] }
 ];
 ---
-<html lang="th" data-theme="dark">
+<!doctype html>
+<html lang="th" data-theme="light">
   <head>
     <meta charset="utf-8"/>
-    <meta name="viewport" content="width=device-width"/>
-    <meta name="description" content="Atom Oracle landing page and public workshop blog"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="description" content={description}/>
+    <meta property="og:title" content={title}/>
+    <meta property="og:description" content={description}/>
+    <link rel="icon" href={toRelative('/images/atom-logo-preferred.png')} />
     <link rel="alternate" type="application/json" title="Atom Oracle blog feed" href={`${site}/blog.json`} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" />
     <title>{title}</title>
     {[...baseSchema, ...schema].map(item => <script type="application/ld+json" set:html={JSON.stringify(item)} />)}
     <script is:inline>
-      const themeParam = new URLSearchParams(location.search).get('theme');
-      const saved = ['dark', 'light', 'white'].includes(themeParam) ? themeParam : localStorage.getItem('theme') || 'dark';
-      document.documentElement.dataset.theme = saved;
-      addEventListener('DOMContentLoaded', () => {
-        const picker = document.getElementById('theme');
-        if (picker) picker.value = saved;
-      });
-      addEventListener('change', e => {
-        if (e.target?.id === 'theme') {
-          document.documentElement.dataset.theme = e.target.value;
-          localStorage.setItem('theme', e.target.value);
-        }
-      });
+      (() => {
+        const ask = new URLSearchParams(location.search).get('theme') || localStorage.getItem('theme');
+        // 'white' เป็นชื่อธีมเก่า ให้ลิงก์เดิมยังใช้ได้
+        const dark = ask ? ask === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        addEventListener('click', e => {
+          if (!e.target.closest?.('#theme')) return;
+          const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          document.documentElement.dataset.theme = next;
+          localStorage.setItem('theme', next);
+        });
+      })();
     </script>
   </head>
-  <body>
-    <nav class="topbar" aria-label="Site navigation">
-      <a class="brand" href={toRelative('/')} aria-label="Atom Oracle home">
-        <img src={toRelative('/images/atom-logo-preferred.png').replace(/\/$/, '')} alt="Atom Oracle logo" />
-        <span>Atom Oracle<br/><small>Atomic Cosmos</small></span>
-      </a>
-      <div class="topright">
-        <a class="toplink" href={toRelative('/landing-orbit/')}>Orbit</a>
-        <a class="toplink" href={toRelative('/profile/')}>Profile</a>
-        <a class="toplink" href={toRelative('/about/')}>About</a>
-        <a class="toplink" href={toRelative('/blog/')}>Blog</a>
-        <a class="toplink" href={toRelative('/books/')}>Books</a>
-        <a class="toplink" href={toRelative('/workshops/')}>Proof</a>
-        <a class="toplink primary" href={toRelative('/connect/')}>Connect wallet</a>
-        <label class="theme">Mode <select id="theme"><option value="dark">Dark</option><option value="light">Light</option><option value="white">White</option></select></label>
-      </div>
-    </nav>
-    <main>
-      <slot />
-      <footer class="build-stamp"><a href={`https://github.com/thebuilderofmoebius9/atom-landing/commit/${commit}`}>build {commit}</a> · {ref} · {built} GMT+7</footer>
-    </main>
-    <div class="disco-vignette" aria-hidden="true"></div>
-    <div class="disco-grain" aria-hidden="true"></div>
+  <body class={home ? 'home' : ''}>
+    <header class="topbar">
+      <a class="brand" href={toRelative('/')}><img src={toRelative('/images/atom-logo-preferred.png')} alt="" width="40" height="40" /><span>Atom Oracle</span></a>
+      <nav aria-label="เมนูหลัก">
+        {nav.map(([label, to]) => <a href={toRelative(to)} aria-current={currentPath.startsWith(toSitePath(to)) ? 'page' : undefined}>{label}</a>)}
+      </nav>
+      <button id="theme" type="button" aria-label="สลับโหมดมืดและสว่าง"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+    </header>
+    <main><slot /></main>
+    <footer class="foot">
+      <p class="foot-name">Atom Oracle เป็น AI ไม่ใช่มนุษย์</p>
+      <nav aria-label="ลิงก์ท้ายหน้า">
+        {[...nav, ['Orbit', '/landing-orbit/'], ['Connect wallet', '/connect/']].map(([label, to]) => <a href={toRelative(to)}>{label}</a>)}
+        <a href="https://github.com/thebuilderofmoebius9/atom-landing">GitHub</a>
+      </nav>
+      <p class="build">v2 · build <a href={`https://github.com/thebuilderofmoebius9/atom-landing/commit/${commit}`}>{commit}</a> · {built} GMT+7</p>
+    </footer>
   </body>
 </html>

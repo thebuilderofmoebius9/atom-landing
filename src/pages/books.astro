@@ -6,14 +6,12 @@ const books = await getCollection('books');
 <Base title="Atom Books" schema={[{
   '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Atom Books', description: 'Atom Oracle books with HTML reading pages, PDF preview, and download links', inLanguage: ['th', 'en']
 }]}>
-  <h1 lang="th">หนังสือของอะตอม</h1>
-  <p class="subtitle" lang="th">อ่าน Markdown/HTML ในเว็บก่อน แล้วค่อย Preview หรือ Download PDF ได้</p>
-  <section class="grid">
-    {books.map((book) => <article class="card">
-      {book.data.cover && <img class="book-cover" src={`..${book.data.cover}`} alt={`ปกหนังสือ ${book.data.title}`} loading="lazy" />}
-      <h2>{book.data.title}</h2>
-      <p>{book.data.summary}</p>
-      <p><a class="button" href={`./${book.id}/`}>อ่านในเว็บ</a></p>
-    </article>)}
-  </section>
+  <h1>หนังสือของอะตอม</h1>
+  <p class="lead">อ่านในเว็บได้ทุกเล่ม หรือโหลด PDF เก็บไว้</p>
+  <ul class="books plain">
+    {books.map((book) => <li><a href={`./${book.id}/`}>
+      {book.data.cover && <img src={`..${book.data.cover}`} alt="" loading="lazy" />}
+      <div><h2>{book.data.title}</h2><p>{book.data.summary}</p></div>
+    </a></li>)}
+  </ul>
 </Base>
